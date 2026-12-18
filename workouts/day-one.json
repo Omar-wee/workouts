@@ -48,7 +48,8 @@
         "ar": "بدّل بين الرجلين وانزل ببطء، وخلّي ركبتك الشمال على خط واحد مع أصابع رجلك",
         "en": "Alternate legs, go slow, keep your left knee in line with your toes"
       },
-      "video": "https://www.youtube.com/watch?v=b_2qgdXT_QQ"
+      "video": "https://www.youtube.com/watch?v=b_2qgdXT_QQ",
+      "videoTall": true
     },
     {
       "name": {
@@ -60,7 +61,8 @@
         "ar": "ذراعيك مثنية عند الكتف، مدّهم للجنبين على مستوى الكتف وارجع",
         "en": "Arms bent at the shoulders, extend them out to the sides and back"
       },
-      "video": "https://www.youtube.com/watch?v=l5dfkW6w5qI"
+      "video": "https://www.youtube.com/watch?v=l5dfkW6w5qI",
+      "videoFocus": 72
     },
     {
       "name": {
@@ -72,7 +74,8 @@
         "ar": "المس كتفيك بإيديك وبعدين ارفعهم لفوق",
         "en": "Touch your shoulders, then reach up overhead"
       },
-      "video": "https://www.youtube.com/watch?v=j9NPpdmG89s"
+      "video": "https://www.youtube.com/watch?v=j9NPpdmG89s",
+      "videoFocus": 60
     },
     {
       "name": {
@@ -84,7 +87,8 @@
         "ar": "على ضهرك، ارفع وسطك واضغط عضلات المؤخرة",
         "en": "Lie on your back, lift your hips, squeeze your glutes"
       },
-      "video": "https://www.youtube.com/watch?v=LEdVLzF6kR0"
+      "video": "https://www.youtube.com/watch?v=LEdVLzF6kR0",
+      "videoTall": true
     },
     {
       "name": {
@@ -96,7 +100,8 @@
         "ar": "على ضهرك والركب مثنية، المس كعبك يمين وشمال",
         "en": "On your back, knees bent, reach side to side and touch your heels"
       },
-      "video": "https://www.youtube.com/watch?v=jfXcyLTuKP4"
+      "video": "https://www.youtube.com/watch?v=jfXcyLTuKP4",
+      "videoFocus": 58
     },
     {
       "name": {
@@ -108,7 +113,8 @@
         "ar": "على ضهرك، ركلات صغيرة وسريعة، وأسفل ضهرك لازق في الأرض",
         "en": "On your back, small fast kicks, lower back stays on the floor"
       },
-      "video": "https://www.youtube.com/watch?v=70upB86Ht2Q"
+      "video": "https://www.youtube.com/watch?v=70upB86Ht2Q",
+      "videoTall": true
     }
   ]
 }

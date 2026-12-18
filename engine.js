@@ -40,9 +40,9 @@
     const start = v.start != null ? v.start : youtubeStart(v.url);
     const p = new URLSearchParams({ autoplay: '1', playsinline: '1', rel: '0', modestbranding: '1' });
     if (opts.loop !== false) {
-      // Silent, looping, and no YouTube buttons: the site gives its own play/pause.
+      // Silent, looping, and no YouTube buttons or captions: it just plays.
       p.set('mute', '1'); p.set('loop', '1'); p.set('playlist', id); p.set('controls', '0');
-      p.set('disablekb', '1'); p.set('fs', '0'); p.set('iv_load_policy', '3'); p.set('enablejsapi', '1');
+      p.set('disablekb', '1'); p.set('fs', '0'); p.set('iv_load_policy', '3'); p.set('cc_load_policy', '0');
       if (typeof location !== 'undefined' && /^https?:/.test(location.origin || '')) p.set('origin', location.origin);
     }
     if (start) p.set('start', String(start));
@@ -71,6 +71,8 @@
       if (!e.name) errs.push(n + ' needs a "name".');
       if (!(e.reps >= 1) && !(e.seconds >= 1)) errs.push(n + ' needs "reps" or "seconds".');
       if (e.video && !youtubeId(typeof e.video === 'string' ? e.video : e.video.url)) errs.push(n + ': the video link is not a YouTube link.');
+      if (e.videoFocus != null && !(e.videoFocus >= 0 && e.videoFocus <= 100)) errs.push(n + ': "videoFocus" must be a number from 0 to 100.');
+      if (e.videoTall != null && typeof e.videoTall !== 'boolean') errs.push(n + ': "videoTall" must be true or false.');
     });
     return errs;
   }

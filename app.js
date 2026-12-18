@@ -27,7 +27,7 @@
       iphone: 'على الآيفون الأوامر الصوتية ممكن ما تشتغلش كويس، الأزرار دايمًا شغالة.',
       heard: 'سمعت', min: 'دقيقة', restLabel: (s) => s >= 60 && s % 60 === 0 ? `${s / 60} ${s === 60 ? 'دقيقة' : 'دقائق'}` : `${s} ثانية`,
       source: 'التمرين من', coach: 'رسالة الكوتش', preview: 'دي معاينة: الفيديو والميكروفون بيشتغلوا لما الموقع يتنشر على GitHub Pages. هنا تقدر تجرب الخطوات والمؤقت.',
-      videoHere: 'الفيديو بيظهر هنا على الموقع', fill: 'ملء الشاشة', fit: 'الفيديو كامل', pause: 'إيقاف مؤقت', play: 'تشغيل', loadErr: 'فيه مشكلة في ملف التمرين', empty: 'مفيش تمارين لسه.'
+      videoHere: 'الفيديو بيظهر هنا على الموقع', loadErr: 'فيه مشكلة في ملف التمرين', empty: 'مفيش تمارين لسه.'
     },
     en: {
       switchTo: 'العربية', workouts: 'Workouts', exercises: 'exercises', sets: 'sets',
@@ -46,7 +46,7 @@
       iphone: 'On iPhone, voice commands may not work well. The buttons always work.',
       heard: 'Heard', min: 'min', restLabel: (s) => s >= 60 && s % 60 === 0 ? `${s / 60} min` : `${s} sec`,
       source: 'Workout by', coach: 'Coach’s note', preview: 'This is a preview: videos and the microphone work once the site is on GitHub Pages. Here you can try the steps and the timer.',
-      videoHere: 'The video plays here on the site', fill: 'Fill screen', fit: 'Whole video', pause: 'Pause', play: 'Play', loadErr: 'There is a problem in a workout file', empty: 'No workouts yet.'
+      videoHere: 'The video plays here on the site', loadErr: 'There is a problem in a workout file', empty: 'No workouts yet.'
     }
   };
 
@@ -124,28 +124,42 @@
   addEventListener('hashchange', route);
 
   // ---------- small pieces ----------
+  // The video: silent, looping, nothing on top, and nothing to press.
+  // A clear layer over it catches every tap, so YouTube never shows its buttons.
   function videoBox(video, opts) {
     opts = opts || {};
     if (!video) return '';
     const v = typeof video === 'string' ? { url: video } : video;
+    const ex = opts.ex || {};
     const id = E.youtubeId(v.url);
-    if (opts.big) {
-      const fill = store.get('fill', true);
-      const tools = `<div class="vtools">${window.PREVIEW ? '' : `<button type="button" id="pp" class="vbtn icon" aria-label="${esc(T().pause)}" data-paused="0">${ICON_PAUSE}</button>`}<button type="button" id="fill" class="vbtn" aria-pressed="${fill}">${esc(fill ? T().fit : T().fill)}</button><a class="vbtn" href="https://www.youtube.com/watch?v=${esc(id)}" target="_blank" rel="noopener">YouTube</a></div>`;
-      const inner = (window.PREVIEW || !id)
-        ? `<div class="ph"><span>${esc(T().videoHere)}</span></div>`
-        : `<iframe src="${esc(E.embedUrl(v))}" title="${esc(opts.title || '')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="eager"></iframe>`;
-      return `<div class="video big ${fill ? 'fill' : ''}" id="vbox">${inner}${id ? tools : ''}</div>`;
-    }
-    const link = `<a class="yt" href="https://www.youtube.com/watch?v=${esc(id)}" target="_blank" rel="noopener">${esc(T().openYT)}</a>`;
-    if (window.PREVIEW || !id) {
-      return `<div class="video ${opts.small ? 'small' : ''}"><div class="ph"><span>${esc(T().videoHere)}</span>${link}</div></div>`;
-    }
-    const src = E.embedUrl(v, { loop: opts.loop !== false });
-    return `<div class="video ${opts.small ? 'small' : ''}"><iframe src="${esc(src)}" title="${esc(opts.title || '')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="eager"></iframe></div>${opts.small ? '' : link}`;
+    const focus = Math.min(100, Math.max(0, Number(ex.videoFocus != null ? ex.videoFocus : v.focus != null ? v.focus : 50) || 0));
+    const tall = (ex.videoTall != null ? ex.videoTall : v.tall) ? 1 : 0;
+    const inner = (window.PREVIEW || !id)
+      ? `<div class="ph"><span>${esc(T().videoHere)}</span></div>`
+      : `<iframe src="${esc(E.embedUrl(v))}" title="${esc(opts.title || '')}" tabindex="-1" allow="autoplay; encrypted-media" loading="eager"></iframe>`;
+    return `<div class="video ${opts.small ? 'small' : 'big'}" data-focus="${focus}" data-tall="${tall}">${inner}<div class="shield" aria-hidden="true"></div></div>`;
   }
-  const ICON_PAUSE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
-  const ICON_PLAY = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>';
+
+  // Size the video so it fills its box, keeping the person in view.
+  // Wide videos may be cut at the sides, but at least 56% of the frame stays visible,
+  // centred on "videoFocus". Tall phone clips (videoTall) are zoomed in to their middle.
+  function fitVideo(box) {
+    const f = box.querySelector('iframe'); if (!f) return;
+    const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return;
+    const keep = box.dataset.tall === '1' ? 0.34 : 0.56;
+    const focus = (+box.dataset.focus || 50) / 100;
+    const coverW = Math.max(w, h * 16 / 9), containW = Math.min(w, h * 16 / 9);
+    const W = Math.max(containW, Math.min(coverW, w / keep)), H = W * 9 / 16;
+    const left = W > w ? Math.min(0, Math.max(w - W, w / 2 - focus * W)) : (w - W) / 2;
+    f.style.cssText = `right:auto;bottom:auto;left:${left.toFixed(1)}px;top:${((h - H) / 2).toFixed(1)}px;width:${W.toFixed(1)}px;height:${H.toFixed(1)}px`;
+  }
+  const ro = window.ResizeObserver ? new ResizeObserver(es => es.forEach(e => fitVideo(e.target))) : null;
+  function fitAll() {
+    if (ro) ro.disconnect();
+    app.querySelectorAll('.video').forEach(b => { fitVideo(b); if (ro) ro.observe(b); });
+  }
+  addEventListener('resize', () => app.querySelectorAll('.video').forEach(fitVideo));
+
   function amount(ex) {
     if (ex.seconds) return `<b class="num">${ex.seconds}</b><small>${esc(T().seconds)}${ex.perSide ? ' · ' + esc(T().perSide) : ''}</small>`;
     return `<b class="num">×${ex.reps}</b><small>${esc(T().reps)}${ex.perSide ? ' · ' + esc(T().perSide) : ''}</small>`;
@@ -191,11 +205,13 @@
         <div class="levels" role="radiogroup">
           ${w.levels.map((l, i) => `<button type="button" role="radio" class="lvl" data-i="${i}" aria-checked="${i === lvl}"><b>${esc(tr(l.name))}</b><span>${l.sets} ${esc(t.sets)}</span></button>`).join('')}
         </div>
-        <ol class="list">${w.exercises.map(e => `<li><span>${esc(tr(e.name))}</span><b>${e.seconds ? e.seconds + ' ' + esc(t.seconds) : '×' + e.reps}</b></li>`).join('')}</ol>
         ${w.warmup ? `<label class="check"><input type="checkbox" id="warm" ${warm ? 'checked' : ''}> ${esc(t.warmupToggle)}</label>` : ''}
         ${micSupported ? `<label class="check"><input type="checkbox" id="usemic" ${store.get('mic', false) ? 'checked' : ''}> ${esc(t.mic)}${isIOS ? ` <small class="muted">(${esc(t.iphone)})</small>` : ''}</label>` : ''}
-        <button class="primary big" id="go" type="button">${esc(t.start)}</button>
-        ${w.source ? `<p class="muted small">${esc(t.source)} <a href="${esc(w.source.url || '#')}" target="_blank" rel="noopener">${esc(tr(w.source.name || w.source))}</a></p>` : ''}
+        ${w.source ? `<p class="muted small src">${esc(t.source)} <a href="${esc(w.source.url || '#')}" target="_blank" rel="noopener">${esc(tr(w.source.name || w.source))}</a></p>` : ''}
+        <div class="side">
+          <ol class="list">${w.exercises.map(e => `<li><span>${esc(tr(e.name))}</span><b>${e.seconds ? e.seconds + ' ' + esc(t.seconds) : '×' + e.reps}</b></li>`).join('')}</ol>
+          <button class="primary big" id="go" type="button">${esc(t.start)}</button>
+        </div>
       </section>`;
     app.querySelectorAll('.lvl').forEach(b => b.addEventListener('click', () => {
       lvl = +b.dataset.i; store.set('level.' + w.id, lvl);
@@ -264,10 +280,12 @@
     const s = state.session, t = T(), w = s.workout;
     const exNo = st.type === 'exercise' ? `${t.exercise} ${st.ex + 1} ${t.of} ${w.exercises.length}` : '';
     const setNo = st.set ? `${t.set} ${st.set} ${t.of} ${st.sets}` : '';
+    const exShort = st.type === 'exercise' ? `${t.exercise} ${st.ex + 1}/${w.exercises.length}` : '';
+    const setShort = st.set ? `${t.set} ${st.set}/${st.sets}` : '';
     return `
       <div class="top">
         <button class="ghost" id="quit" type="button">${esc(t.finish)}</button>
-        <span class="where">${esc([setNo, exNo].filter(Boolean).join(' · '))}</span>
+        <span class="where"><span class="long">${esc([setNo, exNo].filter(Boolean).join(' · '))}</span><span class="short" dir="auto">${esc([setShort, exShort].filter(Boolean).join(' · '))}</span></span>
         <span class="tools">${micButton()}<button class="ghost" id="lang2" type="button">${esc(t.switchTo)}</button></span>
       </div>
       <div class="progress"><i style="width:${(s.progress() * 100).toFixed(1)}%"></i></div>
@@ -279,9 +297,18 @@
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1A7 7 0 0 0 19 12h-2Z"/></svg>
       <span>${esc(T().mic)}</span></button>`;
   }
+  function micText() {
+    return (mic.msg || T().micOn) + (mic.heard ? ` · ${T().heard}: «${mic.heard}»` : '');
+  }
   function micLine() {
-    if (!mic.on && !mic.msg) return '';
-    return `<p class="micline" id="micline">${esc(mic.msg || T().micOn)}${mic.heard ? ` · ${esc(T().heard)}: «${esc(mic.heard)}»` : ''}</p>`;
+    return `<p class="micline" id="micline" ${mic.on || mic.msg ? '' : 'hidden'}>${esc(micText())}</p>`;
+  }
+  // Update only the mic button and its line, so the video keeps playing.
+  function refreshMic() {
+    const b = $('#mic');
+    if (b) { b.classList.toggle('on', mic.on); b.setAttribute('aria-pressed', mic.on); }
+    const ml = $('#micline');
+    if (ml) { ml.hidden = !(mic.on || mic.msg); ml.textContent = micText(); }
   }
 
   function renderStep() {
@@ -294,7 +321,7 @@
         <section class="play">
           ${header(st)}
           <h2 class="steptitle">${esc(t.warmup)}: ${esc(tr(w.warmup.title))}</h2>
-          ${videoBox(w.warmup.video, { loop: false, title: tr(w.warmup.title) })}
+          ${videoBox(w.warmup.video, { title: tr(w.warmup.title) })}
           <div class="controls"><button class="primary big" id="next" type="button">${esc(t.warmupDone)}</button></div>
           ${micLine()}
         </section>`;
@@ -308,7 +335,7 @@
         <section class="play wide">
           ${header(st)}
           <div class="stage">
-          ${videoBox(ex.video, { title: tr(ex.name), big: true })}
+          ${videoBox(ex.video, { title: tr(ex.name), ex })}
           <div class="panel">
           <div class="count">
             <div class="amount">${timed ? `<b class="num" id="clock">${E.fmtTime(ex.seconds)}</b><small>${esc(t.seconds)}</small>` : amount(ex)}</div>
@@ -345,7 +372,7 @@
           </div>
           ${micLine()}
           </div>
-          ${nx ? `<div class="nextbox"><p class="upnext">${esc(t.upNext)}: <b>${esc(tr(w.exercises[nx.ex].name))}</b> · ${esc(t.set)} ${nx.set}</p>${videoBox(w.exercises[nx.ex].video, { small: true, title: tr(w.exercises[nx.ex].name) })}</div>` : ''}
+          ${nx ? `<div class="nextbox"><p class="upnext">${esc(t.upNext)}: <b>${esc(tr(w.exercises[nx.ex].name))}</b> · ${esc(t.set)} ${nx.set}</p>${videoBox(w.exercises[nx.ex].video, { small: true, title: tr(w.exercises[nx.ex].name), ex: w.exercises[nx.ex] })}</div>` : ''}
           </div>
         </section>`;
     }
@@ -366,29 +393,21 @@
             <a class="secondary btn" href="#">${esc(t.home)}</a>
             <button class="secondary" id="again" type="button">${esc(t.again)}</button>
           </div>
-          ${w.cooldown ? `<h2 class="steptitle">${esc(t.cooldown)}: ${esc(tr(w.cooldown.title))}</h2>${videoBox(w.cooldown.video, { loop: false, title: tr(w.cooldown.title) })}` : ''}
+          ${w.cooldown ? `<h2 class="steptitle">${esc(t.cooldown)}: ${esc(tr(w.cooldown.title))}</h2>${videoBox(w.cooldown.video, { title: tr(w.cooldown.title) })}` : ''}
         </section>`;
     }
 
     document.body.classList.toggle('playing', st.type !== 'done');
     app.innerHTML = body;
     bind('#lang2', toggleLang);
-    bind('#pp', () => {
-      const b = $('#pp'), f = $('#vbox iframe'); if (!b || !f) return;
-      const paused = b.dataset.paused !== '1';
-      try { f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: paused ? 'pauseVideo' : 'playVideo', args: [] }), '*'); } catch { /* ignore */ }
-      b.dataset.paused = paused ? '1' : '0';
-      b.innerHTML = paused ? ICON_PLAY : ICON_PAUSE;
-      b.setAttribute('aria-label', paused ? T().play : T().pause);
-    });
-    bind('#fill', () => { const on = !store.get('fill', true); store.set('fill', on); const b = $('#vbox'); if (b) b.classList.toggle('fill', on); const f = $('#fill'); if (f) { f.textContent = on ? T().fit : T().fill; f.setAttribute('aria-pressed', on); } });
     bind('#next', () => go('next'));
     bind('#prev', () => go('prev'));
     bind('#quit', () => go('finish'));
     bind('#resume', () => { go('resume'); keepAwake(); });
     bind('#again', () => { const w2 = s.workout, l = s.level, warm = s.steps[0].type === 'warmup'; const m = mic.on; endSession(); startSession(w2, l, warm, m); });
     bind('#add', () => { state.endAt += 30000; const cur = state.session.step; cur._total = (cur._total || cur.seconds) + 30; state.lastBeep = -1; tick(); });
-    bind('#mic', () => { if (mic.on) { micStop(true); store.set('mic', false); } else { store.set('mic', true); micStart(); } renderStep(); });
+    bind('#mic', () => { if (mic.on) { micStop(true); store.set('mic', false); } else { store.set('mic', true); micStart(); } refreshMic(); });
+    fitAll();
   }
   function bind(sel, fn) { const el = $(sel); if (el) el.addEventListener('click', fn); }
 
@@ -426,40 +445,56 @@
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const micSupported = !!SR && !window.PREVIEW;
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const mic = { on: false, rec: null, last: 0, round: 0, used: new Set(), msg: '', heard: '' };
+  const isMobile = isIOS || /Android/i.test(navigator.userAgent);
+  const mic = { on: false, rec: null, last: 0, round: 0, used: new Set(), msg: '', heard: '', restart: null };
 
+  // Listen for "next" / "finished". On phones the browser listens one phrase at a time
+  // (continuous listening repeats old words there), so we start again after each phrase.
+  // Every start is a new round, so a command is acted on once and only once.
   function micStart() {
     if (!SR) { mic.msg = T().micNo; return; }
+    micStop(false);
     mic.on = true; mic.msg = ''; mic.heard = '';
     const rec = new SR();
     rec.lang = state.lang === 'ar' ? 'ar-EG' : 'en-US';
-    rec.continuous = true;
+    rec.continuous = !isMobile;
     rec.interimResults = true;
     rec.maxAlternatives = 3;
-    mic.round++;
-    const round = mic.round;
+    let round = 0;
+    rec.onstart = () => { round = ++mic.round; };
     rec.onresult = (e) => {
+      if (mic.rec !== rec) return;
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const res = e.results[i];
         let cmd = '';
         for (let a = 0; a < res.length && !cmd; a++) cmd = E.matchCommand(res[a].transcript);
         const key = round + ':' + i;
-        if (res.isFinal || cmd) { mic.heard = res[0].transcript.trim().slice(0, 40); const ml = $('#micline'); if (ml) ml.textContent = `${T().micOn} · ${T().heard}: «${mic.heard}»`; }
-        if (cmd && !mic.used.has(key) && Date.now() - mic.last > 1500) {
+        if (res.isFinal || cmd) {
+          const heard = res[0].transcript.trim().slice(0, 40);
+          if (heard && heard !== mic.heard) { mic.heard = heard; const ml = $('#micline'); if (ml) ml.textContent = micText(); }
+        }
+        if (cmd && !mic.used.has(key) && Date.now() - mic.last > 1200) {
           mic.used.add(key); mic.last = Date.now();
           onVoice(cmd);
         }
       }
     };
     rec.onerror = (e) => {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { mic.on = false; mic.msg = T().micDenied; renderStep(); }
+      if (mic.rec !== rec) return;
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { micStop(true); mic.msg = T().micDenied; store.set('mic', false); refreshMic(); }
     };
-    rec.onend = () => { if (mic.on && mic.rec === rec) setTimeout(() => { if (mic.on && mic.rec === rec) { try { rec.start(); } catch { /* already running */ } } }, 250); };
+    rec.onend = () => {
+      if (!mic.on || mic.rec !== rec) return;
+      clearTimeout(mic.restart);
+      mic.restart = setTimeout(() => { if (mic.on && mic.rec === rec) { try { rec.start(); } catch { /* already running */ } } }, 150);
+    };
     mic.rec = rec;
     try { rec.start(); } catch { /* ignore */ }
   }
   function micStop(silent) {
     mic.on = false;
+    clearTimeout(mic.restart);
+    mic.used.clear();
     const r = mic.rec; mic.rec = null;
     try { r && r.abort(); } catch { /* ignore */ }
     if (silent) { mic.msg = ''; mic.heard = ''; }
