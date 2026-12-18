@@ -155,21 +155,35 @@
   };
 
   // Match a spoken phrase to a command. Returns 'next', 'finish' or ''.
+  // Words that count as a command. Phones hear the same word in many spellings,
+  // so Arabic is cleaned up first (see normalizeArabic) and a leading و or ف is ignored.
+  // iPhones and Android often hear "التالي" as "الثاني" or "التاني", so those count as next too.
   const WORDS = {
-    // iPhones often hear "التالي" as "الثاني" or "التاني", so those count as next too.
-    next: ['next', 'nexed', 'necks', 'skip', 'one after', 'the one after', 'one after it', 'after it', 'التالي', 'تالي', 'التاليه', 'الثاني', 'الثانيه', 'التاني', 'التانيه', 'بعده', 'اللي بعده', 'بعدها', 'كمل', 'كملي', 'تخطي', 'نكست', 'نيكست'],
+    next: ['next', 'nexed', 'necks', 'neck', 'nex', 'next one', 'skip', 'one after', 'the one after', 'one after it', 'after it',
+      'التالي', 'تالي', 'التاليه', 'اتالي', 'الثاني', 'الثانيه', 'التاني', 'التانيه', 'تاني', 'ثاني',
+      'بعده', 'بعدو', 'بعدها', 'اللي بعده', 'اللي بعدو', 'اللي بعدها', 'الي بعده', 'الي بعدو', 'بعديه',
+      'كمل', 'كملي', 'تخطي', 'نكست', 'نيكست', 'نيكس', 'نكس'],
     finish: ['finished', 'finish', 'finnish', 'stop', 'انتهيت', 'خلصت', 'خلصنا', 'انهاء', 'انتهى', 'فينش', 'فينيش', 'فينيشد', 'ستوب']
   };
   function normalizeArabic(s) {
-    return s.toLowerCase()
-      .replace(/[\u064B-\u0652\u0640]/g, '')
-      .replace(/[إأآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+    return String(s || '').toLowerCase()
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')            // short vowels, tatweel
+      .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+      .replace(/[إأآاٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/[ىئ]/g, 'ي').replace(/ؤ/g, 'و')
+      .replace(/ث/g, 'ت')                                          // Egyptian: ثاني = تاني
       .replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
   }
+  // Each word also without a leading و/ف ("والتالي" -> "التالي").
+  function variants(text) {
+    const words = normalizeArabic(text).split(' ').filter(Boolean);
+    const alt = words.map(w => (/^[وف]/.test(w) && w.length > 3) ? w.slice(1) : w);
+    return [' ' + words.join(' ') + ' ', ' ' + alt.join(' ') + ' '];
+  }
+  const NORM = {};
+  for (const k in WORDS) NORM[k] = WORDS[k].map(w => ' ' + normalizeArabic(w) + ' ');
   function matchCommand(text) {
-    const t = ' ' + normalizeArabic(String(text || '')) + ' ';
-    for (const w of WORDS.finish) if (t.includes(' ' + normalizeArabic(w) + ' ')) return 'finish';
-    for (const w of WORDS.next) if (t.includes(' ' + normalizeArabic(w) + ' ')) return 'next';
+    const vs = variants(text);
+    for (const k of ['finish', 'next']) for (const v of vs) for (const w of NORM[k]) if (v.includes(w)) return k;
     return '';
   }
 
@@ -178,7 +192,7 @@
     return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
   }
 
-  const api = { youtubeId, youtubeStart, embedUrl, tr, validate, buildSteps, Session, matchCommand, fmtTime, WORDS };
+  const api = { youtubeId, youtubeStart, embedUrl, tr, validate, buildSteps, Session, matchCommand, normalizeArabic, fmtTime, WORDS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.WorkoutEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

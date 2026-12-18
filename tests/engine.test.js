@@ -92,6 +92,8 @@ test('voice words in Arabic and English', () => {
   assert.strictEqual(E.matchCommand('نكست'), 'next');
   for (const t of ['الثاني', 'التاني', 'اللي بعده', 'اللى بعده', 'one after it', 'the one after', 'Next.']) assert.strictEqual(E.matchCommand(t), 'next', t);
   assert.strictEqual(E.matchCommand('ثانية واحدة'), '', 'a second is not next');
+  for (const t of ['والتالي', 'التالى', 'تالي', 'اللى بعدو', 'إللي بعده']) assert.strictEqual(E.matchCommand(t), 'next', t);
+  for (const t of ['واحد اتنين تلاتة', 'بعد', 'ممكن']) assert.strictEqual(E.matchCommand(t), '', t);
   assert.strictEqual(E.matchCommand('finished'), 'finish');
   assert.strictEqual(E.matchCommand('خلصت'), 'finish');
   assert.strictEqual(E.matchCommand('انتهيت'), 'finish');

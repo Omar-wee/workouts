@@ -437,32 +437,46 @@
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const micSupported = !!SR && !window.PREVIEW;
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const isMobile = isIOS || /Android/i.test(navigator.userAgent);
-  const mic = { on: false, rec: null, last: 0, round: 0, used: new Set(), msg: '', heard: '', restart: null };
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  const mic = { on: false, rec: null, running: false, tried: 0, last: 0, round: 0, used: new Set(), msg: '', heard: '', restart: null, watch: null, langTry: 0 };
+  const AR_LANGS = ['ar-EG', 'ar-SA', 'ar'];
 
-  // Listen for "next" (and "finished", which also works but is not shown on screen). On phones the browser listens one phrase at a time
-  // (continuous listening repeats old words there), so we start again after each phrase.
-  // Every start is a new round, so a command is acted on once and only once.
+  // Listen for "next" (and "finished", which also works but is not shown on screen).
+  // - iPhone: listens one phrase at a time and starts again after each one (works well there).
+  // - Android and computers: listen all the time. Android stops by itself now and then, so we
+  //   start again at once, and a watchdog restarts it if the browser ever leaves it stopped.
+  // - Android sometimes repeats earlier words inside newer results, so there we only look at
+  //   the new words. Every start is a new round, so a command is acted on once and only once.
   function micStart() {
     if (!SR) { mic.msg = T().micNo; return; }
     micStop(false);
     mic.on = true; mic.msg = ''; mic.heard = '';
     const rec = new SR();
-    rec.lang = state.lang === 'ar' ? 'ar-EG' : 'en-US';
-    rec.continuous = !isMobile;
+    rec.lang = state.lang === 'ar' ? AR_LANGS[mic.langTry % AR_LANGS.length] : 'en-US';
+    rec.continuous = !isIOS;
     rec.interimResults = true;
-    rec.maxAlternatives = 3;
-    let round = 0;
-    rec.onstart = () => { round = ++mic.round; };
+    rec.maxAlternatives = 5;
+    let round = 0, prev = [], prevAt = 0;
+    rec.onstart = () => { round = ++mic.round; prev = []; mic.running = true; };
     rec.onresult = (e) => {
       if (mic.rec !== rec) return;
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const res = e.results[i];
         let cmd = '';
-        for (let a = 0; a < res.length && !cmd; a++) cmd = E.matchCommand(res[a].transcript);
+        for (let a = 0; a < res.length && !cmd; a++) {
+          let text = E.normalizeArabic(res[a].transcript);
+          if (isAndroid && i > 0 && prev[i - 1] && Date.now() - prevAt < 4000) {
+            // Only the words that are new since the previous result.
+            const p = prev[i - 1];
+            if (text === p) text = '';
+            else if (text.startsWith(p + ' ')) text = text.slice(p.length);
+          }
+          cmd = E.matchCommand(text);
+        }
+        if (res.isFinal) { prev[i] = E.normalizeArabic(res[0].transcript); prevAt = Date.now(); }
         const key = round + ':' + i;
         if (res.isFinal || cmd) {
-          const heard = res[0].transcript.trim().slice(0, 40);
+          const heard = res[0].transcript.trim().slice(-40);
           if (heard && heard !== mic.heard) { mic.heard = heard; const ml = $('#micline'); if (ml) ml.textContent = micText(); }
         }
         if (cmd && !mic.used.has(key) && Date.now() - mic.last > 1200) {
@@ -474,18 +488,27 @@
     rec.onerror = (e) => {
       if (mic.rec !== rec) return;
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { micStop(true); mic.msg = T().micDenied; store.set('mic', false); refreshMic(); }
+      else if (e.error === 'language-not-supported' && state.lang === 'ar' && mic.langTry < AR_LANGS.length - 1) { mic.langTry++; micStart(); }
     };
     rec.onend = () => {
+      mic.running = false;
       if (!mic.on || mic.rec !== rec) return;
       clearTimeout(mic.restart);
-      mic.restart = setTimeout(() => { if (mic.on && mic.rec === rec) { try { rec.start(); } catch { /* already running */ } } }, 150);
+      mic.restart = setTimeout(() => tryStart(rec), isIOS ? 150 : 0);
     };
     mic.rec = rec;
-    try { rec.start(); } catch { /* ignore */ }
+    tryStart(rec);
+    clearInterval(mic.watch);
+    mic.watch = setInterval(() => { if (mic.on && mic.rec && !mic.running && Date.now() - mic.tried > 1500) tryStart(mic.rec); }, 1000);
+  }
+  function tryStart(rec) {
+    if (!mic.on || mic.rec !== rec) return;
+    mic.tried = Date.now();
+    try { rec.start(); } catch { /* still running, or the browser needs a moment: the watchdog tries again */ }
   }
   function micStop(silent) {
-    mic.on = false;
-    clearTimeout(mic.restart);
+    mic.on = false; mic.running = false;
+    clearTimeout(mic.restart); clearInterval(mic.watch);
     mic.used.clear();
     const r = mic.rec; mic.rec = null;
     try { r && r.abort(); } catch { /* ignore */ }
