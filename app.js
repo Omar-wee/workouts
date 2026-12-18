@@ -438,7 +438,7 @@
   const micSupported = !!SR && !window.PREVIEW;
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isAndroid = /Android/i.test(navigator.userAgent);
-  const mic = { on: false, rec: null, running: false, tried: 0, last: 0, round: 0, used: new Set(), msg: '', heard: '', restart: null, watch: null, langTry: 0 };
+  const mic = { on: false, rec: null, running: false, tried: 0, last: 0, round: 0, used: new Map(), msg: '', heard: '', restart: null, watch: null, langTry: 0 };
   const AR_LANGS = ['ar-EG', 'ar-SA', 'ar'];
 
   // Listen for "next" (and "finished", which also works but is not shown on screen).
@@ -456,32 +456,32 @@
     rec.continuous = !isIOS;
     rec.interimResults = true;
     rec.maxAlternatives = 5;
-    let round = 0, prev = [], prevAt = 0;
+    let round = 0, prev = [];
     rec.onstart = () => { round = ++mic.round; prev = []; mic.running = true; };
     rec.onresult = (e) => {
       if (mic.rec !== rec) return;
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const res = e.results[i];
-        let cmd = '';
-        for (let a = 0; a < res.length && !cmd; a++) {
+        // How many times a command was said in this result (best of the phone's guesses).
+        let best = { next: 0, finish: 0 };
+        for (let a = 0; a < res.length; a++) {
           let text = E.normalizeArabic(res[a].transcript);
-          if (isAndroid && i > 0 && prev[i - 1] && Date.now() - prevAt < 4000) {
-            // Only the words that are new since the previous result.
-            const p = prev[i - 1];
-            if (text === p) text = '';
-            else if (text.startsWith(p + ' ')) text = text.slice(p.length);
-          }
-          cmd = E.matchCommand(text);
+          // Android sometimes starts a new result with all the earlier words again:
+          // keep only the words that are new.
+          if (isAndroid && i > 0 && prev[i - 1] && text.startsWith(prev[i - 1] + ' ')) text = text.slice(prev[i - 1].length);
+          const c = E.countCommands(text);
+          if (c.next + c.finish > best.next + best.finish) best = c;
         }
-        if (res.isFinal) { prev[i] = E.normalizeArabic(res[0].transcript); prevAt = Date.now(); }
-        const key = round + ':' + i;
-        if (res.isFinal || cmd) {
+        if (res.isFinal) prev[i] = E.normalizeArabic(res[0].transcript);
+        if (res.isFinal || best.next || best.finish) {
           const heard = res[0].transcript.trim().slice(-40);
           if (heard && heard !== mic.heard) { mic.heard = heard; const ml = $('#micline'); if (ml) ml.textContent = micText(); }
         }
-        if (cmd && !mic.used.has(key) && Date.now() - mic.last > 1200) {
-          mic.used.add(key); mic.last = Date.now();
-          onVoice(cmd);
+        // Act once for each new time the word is said, even the same word again.
+        const key = round + ':' + i, total = best.next + best.finish, done = mic.used.get(key) || 0;
+        if (total > done) {
+          mic.used.set(key, total);
+          if (Date.now() - mic.last > 1000) { mic.last = Date.now(); onVoice(best.finish ? 'finish' : 'next'); }
         }
       }
     };

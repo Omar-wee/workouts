@@ -179,12 +179,25 @@
     const alt = words.map(w => (/^[وف]/.test(w) && w.length > 3) ? w.slice(1) : w);
     return [' ' + words.join(' ') + ' ', ' ' + alt.join(' ') + ' '];
   }
-  const NORM = {};
-  for (const k in WORDS) NORM[k] = WORDS[k].map(w => ' ' + normalizeArabic(w) + ' ');
+  const PHRASES = [];
+  for (const k in WORDS) for (const w of WORDS[k]) PHRASES.push({ k, t: normalizeArabic(w).split(' ') });
+  PHRASES.sort((x, y) => y.t.length - x.t.length);
+  // Count how many times each command is said in a piece of text, e.g. "التالي التالي" = 2 x next.
+  function countCommands(text) {
+    const out = { next: 0, finish: 0 };
+    for (const v of variants(text)) {
+      const toks = v.trim().split(' ').filter(Boolean), c = { next: 0, finish: 0 };
+      for (let i = 0; i < toks.length;) {
+        const hit = PHRASES.find(p => p.t.every((x, j) => toks[i + j] === x));
+        if (hit) { c[hit.k]++; i += hit.t.length; } else i++;
+      }
+      if (c.next + c.finish > out.next + out.finish) Object.assign(out, c);
+    }
+    return out;
+  }
   function matchCommand(text) {
-    const vs = variants(text);
-    for (const k of ['finish', 'next']) for (const v of vs) for (const w of NORM[k]) if (v.includes(w)) return k;
-    return '';
+    const c = countCommands(text);
+    return c.finish ? 'finish' : c.next ? 'next' : '';
   }
 
   function fmtTime(sec) {
@@ -192,7 +205,7 @@
     return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
   }
 
-  const api = { youtubeId, youtubeStart, embedUrl, tr, validate, buildSteps, Session, matchCommand, normalizeArabic, fmtTime, WORDS };
+  const api = { youtubeId, youtubeStart, embedUrl, tr, validate, buildSteps, Session, matchCommand, countCommands, normalizeArabic, fmtTime, WORDS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.WorkoutEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
