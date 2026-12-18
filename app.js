@@ -27,7 +27,7 @@
       iphone: 'على الآيفون الأوامر الصوتية ممكن ما تشتغلش كويس، الأزرار دايمًا شغالة.',
       heard: 'سمعت', min: 'دقيقة', restLabel: (s) => s >= 60 && s % 60 === 0 ? `${s / 60} ${s === 60 ? 'دقيقة' : 'دقائق'}` : `${s} ثانية`,
       source: 'التمرين من', coach: 'رسالة الكوتش', preview: 'دي معاينة: الفيديو والميكروفون بيشتغلوا لما الموقع يتنشر على GitHub Pages. هنا تقدر تجرب الخطوات والمؤقت.',
-      videoHere: 'الفيديو بيظهر هنا على الموقع', loadErr: 'فيه مشكلة في ملف التمرين', empty: 'مفيش تمارين لسه.'
+      videoHere: 'الفيديو بيظهر هنا على الموقع', fill: 'ملء الشاشة', fit: 'الفيديو كامل', pause: 'إيقاف مؤقت', play: 'تشغيل', loadErr: 'فيه مشكلة في ملف التمرين', empty: 'مفيش تمارين لسه.'
     },
     en: {
       switchTo: 'العربية', workouts: 'Workouts', exercises: 'exercises', sets: 'sets',
@@ -46,7 +46,7 @@
       iphone: 'On iPhone, voice commands may not work well. The buttons always work.',
       heard: 'Heard', min: 'min', restLabel: (s) => s >= 60 && s % 60 === 0 ? `${s / 60} min` : `${s} sec`,
       source: 'Workout by', coach: 'Coach’s note', preview: 'This is a preview: videos and the microphone work once the site is on GitHub Pages. Here you can try the steps and the timer.',
-      videoHere: 'The video plays here on the site', loadErr: 'There is a problem in a workout file', empty: 'No workouts yet.'
+      videoHere: 'The video plays here on the site', fill: 'Fill screen', fit: 'Whole video', pause: 'Pause', play: 'Play', loadErr: 'There is a problem in a workout file', empty: 'No workouts yet.'
     }
   };
 
@@ -101,13 +101,14 @@
     $('#brand').textContent = name;
     document.title = name;
   }
-  $('#lang').addEventListener('click', () => {
+  function toggleLang() {
     state.lang = state.lang === 'ar' ? 'en' : 'ar';
     store.set('lang', state.lang);
     applyLang();
     if (mic.on) { micStop(true); micStart(); }
     if (state.session) renderStep(); else route();
-  });
+  }
+  $('#lang').addEventListener('click', toggleLang);
 
   // ---------- routing (#day-one opens a workout) ----------
   function current() { return decodeURIComponent(location.hash.replace(/^#/, '')); }
@@ -116,6 +117,7 @@
     const w = state.workouts.find(x => x.id === id);
     if (state.session && (!w || w !== state.session.workout)) endSession();
     if (state.session) return renderStep();
+    document.body.classList.remove('playing');
     if (w) renderIntro(w); else renderHome();
     window.scrollTo(0, 0);
   }
@@ -127,6 +129,14 @@
     if (!video) return '';
     const v = typeof video === 'string' ? { url: video } : video;
     const id = E.youtubeId(v.url);
+    if (opts.big) {
+      const fill = store.get('fill', true);
+      const tools = `<div class="vtools">${window.PREVIEW ? '' : `<button type="button" id="pp" class="vbtn icon" aria-label="${esc(T().pause)}" data-paused="0">${ICON_PAUSE}</button>`}<button type="button" id="fill" class="vbtn" aria-pressed="${fill}">${esc(fill ? T().fit : T().fill)}</button><a class="vbtn" href="https://www.youtube.com/watch?v=${esc(id)}" target="_blank" rel="noopener">YouTube</a></div>`;
+      const inner = (window.PREVIEW || !id)
+        ? `<div class="ph"><span>${esc(T().videoHere)}</span></div>`
+        : `<iframe src="${esc(E.embedUrl(v))}" title="${esc(opts.title || '')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="eager"></iframe>`;
+      return `<div class="video big ${fill ? 'fill' : ''}" id="vbox">${inner}${id ? tools : ''}</div>`;
+    }
     const link = `<a class="yt" href="https://www.youtube.com/watch?v=${esc(id)}" target="_blank" rel="noopener">${esc(T().openYT)}</a>`;
     if (window.PREVIEW || !id) {
       return `<div class="video ${opts.small ? 'small' : ''}"><div class="ph"><span>${esc(T().videoHere)}</span>${link}</div></div>`;
@@ -134,6 +144,8 @@
     const src = E.embedUrl(v, { loop: opts.loop !== false });
     return `<div class="video ${opts.small ? 'small' : ''}"><iframe src="${esc(src)}" title="${esc(opts.title || '')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="eager"></iframe></div>${opts.small ? '' : link}`;
   }
+  const ICON_PAUSE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
+  const ICON_PLAY = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>';
   function amount(ex) {
     if (ex.seconds) return `<b class="num">${ex.seconds}</b><small>${esc(T().seconds)}${ex.perSide ? ' · ' + esc(T().perSide) : ''}</small>`;
     return `<b class="num">×${ex.reps}</b><small>${esc(T().reps)}${ex.perSide ? ' · ' + esc(T().perSide) : ''}</small>`;
@@ -156,10 +168,12 @@
         <p class="muted">${esc(w.exercises.map(e => tr(e.name)).join(state.lang === 'ar' ? '، ' : ', '))}</p>
       </a>`).join('');
     app.innerHTML = `
+      <section class="home">
       ${previewNote()}
       <section class="hero"><h1>${esc(tr(state.site.name) || t.workouts)}</h1><p>${esc(tr(state.site.tagline))}</p></section>
       ${state.errors.map(e => `<p class="err">${esc(t.loadErr)}: ${esc(e)}</p>`).join('')}
-      <div class="cards">${cards || `<p>${esc(t.empty)}</p>`}</div>`;
+      <div class="cards">${cards || `<p>${esc(t.empty)}</p>`}</div>
+      </section>`;
   }
 
   // ---------- workout intro ----------
@@ -172,17 +186,15 @@
       <section class="intro">
         <a class="back" href="#">${esc(t.home)}</a>
         <h1>${esc(tr(w.title))}</h1>
-        ${w.coachNote ? `<p class="coach"><b>${esc(t.coach)}:</b> ${esc(tr(w.coachNote))}</p>` : ''}
-        <ul class="facts">${restText(w).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+        <p class="coach">${w.coachNote ? `<b>${esc(t.coach)}:</b> ${esc(tr(w.coachNote))}` : esc(restText(w).join(' · '))}</p>
         <h3>${esc(t.chooseLevel)}</h3>
         <div class="levels" role="radiogroup">
           ${w.levels.map((l, i) => `<button type="button" role="radio" class="lvl" data-i="${i}" aria-checked="${i === lvl}"><b>${esc(tr(l.name))}</b><span>${l.sets} ${esc(t.sets)}</span></button>`).join('')}
         </div>
         <ol class="list">${w.exercises.map(e => `<li><span>${esc(tr(e.name))}</span><b>${e.seconds ? e.seconds + ' ' + esc(t.seconds) : '×' + e.reps}</b></li>`).join('')}</ol>
         ${w.warmup ? `<label class="check"><input type="checkbox" id="warm" ${warm ? 'checked' : ''}> ${esc(t.warmupToggle)}</label>` : ''}
+        ${micSupported ? `<label class="check"><input type="checkbox" id="usemic" ${store.get('mic', false) ? 'checked' : ''}> ${esc(t.mic)}${isIOS ? ` <small class="muted">(${esc(t.iphone)})</small>` : ''}</label>` : ''}
         <button class="primary big" id="go" type="button">${esc(t.start)}</button>
-        ${micSupported ? `<label class="check"><input type="checkbox" id="usemic" ${store.get('mic', false) ? 'checked' : ''}> ${esc(t.mic)}</label>` : ''}
-        ${micSupported && isIOS ? `<p class="muted small">${esc(t.iphone)}</p>` : ''}
         ${w.source ? `<p class="muted small">${esc(t.source)} <a href="${esc(w.source.url || '#')}" target="_blank" rel="noopener">${esc(tr(w.source.name || w.source))}</a></p>` : ''}
       </section>`;
     app.querySelectorAll('.lvl').forEach(b => b.addEventListener('click', () => {
@@ -256,7 +268,7 @@
       <div class="top">
         <button class="ghost" id="quit" type="button">${esc(t.finish)}</button>
         <span class="where">${esc([setNo, exNo].filter(Boolean).join(' · '))}</span>
-        ${micButton()}
+        <span class="tools">${micButton()}<button class="ghost" id="lang2" type="button">${esc(t.switchTo)}</button></span>
       </div>
       <div class="progress"><i style="width:${(s.progress() * 100).toFixed(1)}%"></i></div>
       ${previewNote()}`;
@@ -295,7 +307,9 @@
       body = `
         <section class="play wide">
           ${header(st)}
-          ${videoBox(ex.video, { title: tr(ex.name) })}
+          <div class="stage">
+          ${videoBox(ex.video, { title: tr(ex.name), big: true })}
+          <div class="panel">
           <div class="count">
             <div class="amount">${timed ? `<b class="num" id="clock">${E.fmtTime(ex.seconds)}</b><small>${esc(t.seconds)}</small>` : amount(ex)}</div>
             <div><h2>${esc(tr(ex.name))}</h2>${ex.tip ? `<p class="tip">${esc(tr(ex.tip))}</p>` : ''}</div>
@@ -306,6 +320,8 @@
             <button class="primary big" id="next" type="button">${esc(t.next)}</button>
           </div>
           ${micLine()}
+          </div>
+          </div>
         </section>`;
     }
 
@@ -316,6 +332,8 @@
       body = `
         <section class="play rest">
           ${header(st)}
+          <div class="stage">
+          <div class="restpanel">
           <p class="restlabel">${esc(st.kind === 'sets' ? t.setDone(st.set, st.sets) : t.restEx)}</p>
           <div class="timer">
             <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" class="track"/><circle id="ring" cx="60" cy="60" r="54" class="ring" style="stroke-dasharray:${ringLen};stroke-dashoffset:${ringLen * (1 - left / total)}"/></svg>
@@ -326,7 +344,9 @@
             <button class="primary big" id="next" type="button">${esc(t.skipRest)}</button>
           </div>
           ${micLine()}
-          ${nx ? `<p class="upnext">${esc(t.upNext)}: <b>${esc(tr(w.exercises[nx.ex].name))}</b> · ${esc(t.set)} ${nx.set}</p>${videoBox(w.exercises[nx.ex].video, { small: true, title: tr(w.exercises[nx.ex].name) })}` : ''}
+          </div>
+          ${nx ? `<div class="nextbox"><p class="upnext">${esc(t.upNext)}: <b>${esc(tr(w.exercises[nx.ex].name))}</b> · ${esc(t.set)} ${nx.set}</p>${videoBox(w.exercises[nx.ex].video, { small: true, title: tr(w.exercises[nx.ex].name) })}</div>` : ''}
+          </div>
         </section>`;
     }
 
@@ -350,7 +370,18 @@
         </section>`;
     }
 
+    document.body.classList.toggle('playing', st.type !== 'done');
     app.innerHTML = body;
+    bind('#lang2', toggleLang);
+    bind('#pp', () => {
+      const b = $('#pp'), f = $('#vbox iframe'); if (!b || !f) return;
+      const paused = b.dataset.paused !== '1';
+      try { f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: paused ? 'pauseVideo' : 'playVideo', args: [] }), '*'); } catch { /* ignore */ }
+      b.dataset.paused = paused ? '1' : '0';
+      b.innerHTML = paused ? ICON_PLAY : ICON_PAUSE;
+      b.setAttribute('aria-label', paused ? T().play : T().pause);
+    });
+    bind('#fill', () => { const on = !store.get('fill', true); store.set('fill', on); const b = $('#vbox'); if (b) b.classList.toggle('fill', on); const f = $('#fill'); if (f) { f.textContent = on ? T().fit : T().fill; f.setAttribute('aria-pressed', on); } });
     bind('#next', () => go('next'));
     bind('#prev', () => go('prev'));
     bind('#quit', () => go('finish'));

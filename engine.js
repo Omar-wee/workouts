@@ -39,7 +39,12 @@
     if (!id) return '';
     const start = v.start != null ? v.start : youtubeStart(v.url);
     const p = new URLSearchParams({ autoplay: '1', playsinline: '1', rel: '0', modestbranding: '1' });
-    if (opts.loop !== false) { p.set('mute', '1'); p.set('loop', '1'); p.set('playlist', id); p.set('controls', '0'); }
+    if (opts.loop !== false) {
+      // Silent, looping, and no YouTube buttons: the site gives its own play/pause.
+      p.set('mute', '1'); p.set('loop', '1'); p.set('playlist', id); p.set('controls', '0');
+      p.set('disablekb', '1'); p.set('fs', '0'); p.set('iv_load_policy', '3'); p.set('enablejsapi', '1');
+      if (typeof location !== 'undefined' && /^https?:/.test(location.origin || '')) p.set('origin', location.origin);
+    }
     if (start) p.set('start', String(start));
     if (v.end) p.set('end', String(v.end));
     return 'https://www.youtube.com/embed/' + id + '?' + p.toString();

@@ -49,8 +49,10 @@ test('Level II = 5 sets, Level III = 7 sets', () => {
   assert.strictEqual(E.buildSteps(day, 2).filter(s => s.type === 'rest').length, 6);
 });
 
-test('warm-up comes first only when asked', () => {
-  assert.strictEqual(E.buildSteps(day, 0, { warmup: true })[0].type, 'warmup');
+test('warm-up comes first only when a workout has one and it is asked', () => {
+  const withWarm = Object.assign({}, day, { warmup: { title: 'Warm-up', video: 'https://youtu.be/g-my5q30ZNI' } });
+  assert.strictEqual(E.buildSteps(withWarm, 0, { warmup: true })[0].type, 'warmup');
+  assert.strictEqual(E.buildSteps(day, 0, { warmup: true })[0].type, 'exercise');
   assert.strictEqual(E.buildSteps(day, 0)[0].type, 'exercise');
 });
 
@@ -61,9 +63,7 @@ test('rest between exercises when a workout has it', () => {
 });
 
 test('next, back, finish and resume', () => {
-  const s = new E.Session(day, 0, { warmup: true });
-  assert.strictEqual(s.step.type, 'warmup');
-  s.next();
+  const s = new E.Session(day, 0);
   assert.deepStrictEqual([s.step.type, s.step.set, s.step.ex], ['exercise', 1, 0]);
   for (let k = 0; k < 6; k++) s.next();
   assert.strictEqual(s.step.type, 'rest');
