@@ -71,8 +71,6 @@
       if (!e.name) errs.push(n + ' needs a "name".');
       if (!(e.reps >= 1) && !(e.seconds >= 1)) errs.push(n + ' needs "reps" or "seconds".');
       if (e.video && !youtubeId(typeof e.video === 'string' ? e.video : e.video.url)) errs.push(n + ': the video link is not a YouTube link.');
-      if (e.videoFocus != null && !(e.videoFocus >= 0 && e.videoFocus <= 100)) errs.push(n + ': "videoFocus" must be a number from 0 to 100.');
-      if (e.videoTall != null && typeof e.videoTall !== 'boolean') errs.push(n + ': "videoTall" must be true or false.');
     });
     return errs;
   }
@@ -158,7 +156,8 @@
 
   // Match a spoken phrase to a command. Returns 'next', 'finish' or ''.
   const WORDS = {
-    next: ['next', 'nexed', 'skip', 'التالي', 'تالي', 'التاليه', 'بعده', 'اللي بعده', 'بعدها', 'كمل', 'كملي', 'تخطي', 'نكست', 'نيكست'],
+    // iPhones often hear "التالي" as "الثاني" or "التاني", so those count as next too.
+    next: ['next', 'nexed', 'necks', 'skip', 'one after', 'the one after', 'one after it', 'after it', 'التالي', 'تالي', 'التاليه', 'الثاني', 'الثانيه', 'التاني', 'التانيه', 'بعده', 'اللي بعده', 'بعدها', 'كمل', 'كملي', 'تخطي', 'نكست', 'نيكست'],
     finish: ['finished', 'finish', 'finnish', 'stop', 'انتهيت', 'خلصت', 'خلصنا', 'انهاء', 'انتهى', 'فينش', 'فينيش', 'فينيشد', 'ستوب']
   };
   function normalizeArabic(s) {

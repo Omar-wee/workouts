@@ -1,11 +1,11 @@
 /* Every screen fits in one window, with no page scrolling, on phone, tablet and laptop. */
 :root{
-  color-scheme:light dark;
-  --bg:light-dark(#f4f4f2,#111214);
-  --panel:light-dark(#ffffff,#1b1d20);
-  --ink:light-dark(#141518,#f1f1ee);
-  --muted:light-dark(#5d6168,#a3a7ad);
-  --line:light-dark(#dcdcd8,#2d3034);
+  color-scheme:light;
+  --bg:#f4f4f2;
+  --panel:#ffffff;
+  --ink:#141518;
+  --muted:#5d6168;
+  --line:#dcdcd8;
   --accent:#e2321b;
   --accent-ink:#ffffff;
   --dark:#16181b;
@@ -35,8 +35,8 @@ h3{font-size:16px;margin:4px 0}
 p{margin:0}
 .muted{color:var(--muted)}
 .small{font-size:13px}
-.note{flex:none;background:light-dark(#fff4cc,#3a3214);color:var(--ink);border-radius:10px;padding:6px 10px;font-size:13px;margin:0 0 8px}
-.err{background:light-dark(#ffe3df,#3d1a16);border-radius:10px;padding:8px 12px;font-size:14px;margin-bottom:8px}
+.note{flex:none;background:#fff4cc;color:var(--ink);border-radius:10px;padding:6px 10px;font-size:13px;margin:0 0 8px}
+.err{background:#ffe3df;border-radius:10px;padding:8px 12px;font-size:14px;margin-bottom:8px}
 
 /* home */
 .home{display:flex;flex-direction:column;gap:12px}
@@ -79,14 +79,10 @@ p{margin:0}
 button:disabled{opacity:.35;cursor:default}
 .ghost{background:transparent;border:1px solid var(--line);border-radius:999px;padding:4px 12px;min-height:40px;font-size:14px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 
-/* ---------- the workout itself: always dark, like a video player ---------- */
-body.playing{
-  --bg:#0b0c0e;--panel:#17191c;--ink:#f3f3f0;--muted:#a2a6ad;--line:#2b2e33;
-  color-scheme:dark;background:var(--bg);color:var(--ink)
-}
+/* ---------- the workout itself ---------- */
 body.playing main{max-width:none;padding:0}
 .play{display:flex;flex-direction:column;height:100%}
-.top{flex:none;display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left))}
+.top{flex:none;display:flex;align-items:center;gap:8px;background:var(--panel);padding:calc(6px + env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left))}
 .where .short{display:none}
 .where{flex:1;font-weight:700;font-size:15px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tools{display:flex;gap:6px}
@@ -99,32 +95,33 @@ body.playing main{max-width:none;padding:0}
 .controls .secondary{flex:1 1 30%;white-space:nowrap}
 .controls .big{flex:2 1 60%;width:auto}
 .micline{flex:none;height:18px;font-size:12px;line-height:18px;color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.upnext{flex:none;color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.upnext{flex:none;color:var(--muted);font-size:14px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .upnext b{color:var(--ink);font-weight:600}
 .steptitle{flex:none;font-size:20px;padding:0 var(--pad)}
 
-/* video: fills its box, nothing on top, no taps reach YouTube */
-.video{position:relative;width:100%;background:#000;overflow:hidden;isolation:isolate}
-.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+/* video: always the whole 16:9 picture, as big as fits, nothing on top, no taps reach YouTube */
+.video{position:relative;width:100%;overflow:hidden;isolation:isolate}
+.video iframe,.video .ph{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+.video iframe{pointer-events:none}
 .shield{position:absolute;inset:0;z-index:1;background:transparent}
-.ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#cfd2d6;text-align:center;padding:12px;font-size:14px;background:repeating-linear-gradient(135deg,#15171a 0 14px,#1a1c20 14px 28px)}
+.ph{display:flex;align-items:center;justify-content:center;color:#cfd2d6;text-align:center;padding:12px;font-size:14px;background:repeating-linear-gradient(135deg,#2a2d31 0 14px,#33363b 14px 28px)!important}
 
-/* exercise screen: phone held upright = video on top, everything else below */
+/* exercise screen, phone held upright: video across the full width on top, the rest below */
 .stage{flex:1;min-height:0;display:flex;flex-direction:column}
-.video.big{flex:1;min-height:0}
-.panel{flex:none;display:flex;flex-direction:column;gap:8px;padding:10px max(var(--pad),env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(var(--pad),env(safe-area-inset-left))}
-.count{display:flex;align-items:center;gap:14px}
-.amount{display:flex;flex-direction:column;align-items:center;flex:none;min-width:70px;line-height:1}
-.num{font-size:clamp(34px,6vh,56px);line-height:1;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;direction:ltr}
-.amount small{color:var(--muted);font-size:12px;margin-top:4px}
-.count h2{font-size:clamp(20px,3.2vh,28px);font-weight:800}
-.tip{color:var(--muted);font-size:14px;line-height:1.4;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.video.big{flex:0 1 auto;aspect-ratio:16/9;min-height:0}
+.panel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:10px;padding:10px max(var(--pad),env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(var(--pad),env(safe-area-inset-left))}
+.count{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px}
+.amount{display:flex;flex-direction:column;align-items:center;line-height:1}
+.num{font-size:clamp(44px,10vh,96px);line-height:1;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;direction:ltr}
+.amount small{color:var(--muted);font-size:14px;margin-top:2px}
+.count h2{font-size:clamp(22px,3.6vh,32px);font-weight:800}
+.tip{color:var(--muted);font-size:15px;line-height:1.4;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
 /* rest screen */
 .restpanel{flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px var(--pad) 8px}
 .restpanel .controls{width:100%;max-width:480px}
 .restlabel{font-size:18px;font-weight:700;text-align:center}
-.timer{position:relative;width:min(58vw,34vh,300px);aspect-ratio:1}
+.timer{position:relative;width:min(56vw,32vh,300px);aspect-ratio:1}
 .timer svg{width:100%;height:100%;transform:rotate(-90deg)}
 .timer circle{fill:none;stroke-width:8}
 .timer .track{stroke:var(--line)}
@@ -132,9 +129,9 @@ body.playing main{max-width:none;padding:0}
 .timer>div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .restword{color:var(--muted);font-size:15px}
 .timer b{font-size:clamp(34px,7vh,64px);line-height:1.1;font-variant-numeric:tabular-nums;direction:ltr}
-.nextbox{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;padding:0 0 env(safe-area-inset-bottom)}
+.nextbox{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;padding:0 0 calc(8px + env(safe-area-inset-bottom))}
 .nextbox .upnext{padding:0 var(--pad)}
-.video.small{flex:1;min-height:90px}
+.video.small{flex:1;min-height:80px}
 
 /* done */
 .done{justify-content:center;gap:16px;max-width:640px;margin:0 auto;width:100%;padding:var(--pad)}
@@ -152,12 +149,12 @@ body.playing main{max-width:none;padding:0}
 
 /* wide screens and phones held sideways: video beside the controls */
 @media (min-aspect-ratio:5/4){
-  .stage{flex-direction:row;gap:12px;padding:10px max(12px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
-  .video.big,.video.small{border-radius:16px}
-  .panel{width:clamp(250px,30vw,400px);justify-content:center;gap:14px;padding:0}
-  .count{flex-direction:column;text-align:center;gap:6px}
-  .num{font-size:clamp(40px,10vh,84px)}
-  .upnext{text-align:center}
+  .stage{flex-direction:row;gap:14px;padding:10px max(12px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+  .video.big{flex:1 1 auto;aspect-ratio:auto}
+  .video iframe,.video .ph{border-radius:14px}
+  .panel{flex:none;width:clamp(250px,30vw,400px);justify-content:center;padding:0}
+  .count{flex:0 1 auto}
+  .num{font-size:clamp(40px,12vh,96px)}
   .rest .stage{align-items:stretch}
   .restpanel{width:clamp(260px,36vw,440px);justify-content:center;padding:0}
   .rest .timer{width:min(30vw,48vh,320px)}
@@ -182,13 +179,15 @@ body.playing main{max-width:none;padding:0}
   .big{min-height:48px;font-size:18px}
   .secondary,.primary{min-height:46px}
   .num{font-size:clamp(34px,11vh,56px)}
+  .count h2{font-size:20px}
   .rest .timer{width:min(28vw,44vh)}
   .restpanel{gap:6px}
 }
 /* short phones held upright */
 @media (max-aspect-ratio:5/4) and (max-height:700px){
-  .tip{-webkit-line-clamp:1}
+  .tip{-webkit-line-clamp:1;font-size:14px}
   .big{min-height:52px;font-size:19px}
-  .panel{gap:6px;padding-top:8px}
+  .panel{gap:6px;padding-top:6px}
+  .num{font-size:clamp(40px,8vh,64px)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

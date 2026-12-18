@@ -22,7 +22,7 @@
       openYT: 'افتح الفيديو على يوتيوب', done: 'أحسنت، خلصت التمرين!', stopped: 'وقفت التمرين',
       time: 'الوقت', setsDone: 'المجموعات اللي خلصت', level: 'المستوى',
       resume: 'رجوع للتمرين', again: 'ابدأ من جديد', home: 'كل التمارين', cooldown: 'الإطالة',
-      mic: 'الأوامر الصوتية', micOn: 'الميكروفون شغال: قول «التالي» أو «خلصت»', micOff: 'شغّل الصوت',
+      mic: 'الأوامر الصوتية', micOn: 'الميكروفون شغال: قول «التالي» أو «اللي بعده»', micOff: 'شغّل الصوت',
       micNo: 'المتصفح ده مش بيدعم الأوامر الصوتية. استخدم الأزرار.', micDenied: 'الميكروفون مقفول. اسمح بيه من إعدادات المتصفح، أو استخدم الأزرار.',
       iphone: 'على الآيفون الأوامر الصوتية ممكن ما تشتغلش كويس، الأزرار دايمًا شغالة.',
       heard: 'سمعت', min: 'دقيقة', restLabel: (s) => s >= 60 && s % 60 === 0 ? `${s / 60} ${s === 60 ? 'دقيقة' : 'دقائق'}` : `${s} ثانية`,
@@ -41,7 +41,7 @@
       openYT: 'Open the video on YouTube', done: 'Well done, workout finished!', stopped: 'Workout stopped',
       time: 'Time', setsDone: 'Sets done', level: 'Level',
       resume: 'Back to the workout', again: 'Start again', home: 'All workouts', cooldown: 'Stretch',
-      mic: 'Voice commands', micOn: 'Listening: say “next” or “finished”', micOff: 'Turn on voice',
+      mic: 'Voice commands', micOn: 'Listening: say “next” or “one after it”', micOff: 'Turn on voice',
       micNo: 'This browser doesn’t support voice commands. Use the buttons.', micDenied: 'The microphone is blocked. Allow it in your browser settings, or use the buttons.',
       iphone: 'On iPhone, voice commands may not work well. The buttons always work.',
       heard: 'Heard', min: 'min', restLabel: (s) => s >= 60 && s % 60 === 0 ? `${s / 60} min` : `${s} sec`,
@@ -130,28 +130,20 @@
     opts = opts || {};
     if (!video) return '';
     const v = typeof video === 'string' ? { url: video } : video;
-    const ex = opts.ex || {};
     const id = E.youtubeId(v.url);
-    const focus = Math.min(100, Math.max(0, Number(ex.videoFocus != null ? ex.videoFocus : v.focus != null ? v.focus : 50) || 0));
-    const tall = (ex.videoTall != null ? ex.videoTall : v.tall) ? 1 : 0;
     const inner = (window.PREVIEW || !id)
       ? `<div class="ph"><span>${esc(T().videoHere)}</span></div>`
       : `<iframe src="${esc(E.embedUrl(v))}" title="${esc(opts.title || '')}" tabindex="-1" allow="autoplay; encrypted-media" loading="eager"></iframe>`;
-    return `<div class="video ${opts.small ? 'small' : 'big'}" data-focus="${focus}" data-tall="${tall}">${inner}<div class="shield" aria-hidden="true"></div></div>`;
+    return `<div class="video ${opts.small ? 'small' : 'big'}">${inner}<div class="shield" aria-hidden="true"></div></div>`;
   }
 
-  // Size the video so it fills its box, keeping the person in view.
-  // Wide videos may be cut at the sides, but at least 56% of the frame stays visible,
-  // centred on "videoFocus". Tall phone clips (videoTall) are zoomed in to their middle.
+  // Size the video as big as its box allows while keeping YouTube's 16:9 shape,
+  // so nothing in the video is ever cut off, wherever the person stands.
   function fitVideo(box) {
-    const f = box.querySelector('iframe'); if (!f) return;
+    const f = box.querySelector('iframe,.ph'); if (!f) return;
     const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return;
-    const keep = box.dataset.tall === '1' ? 0.34 : 0.56;
-    const focus = (+box.dataset.focus || 50) / 100;
-    const coverW = Math.max(w, h * 16 / 9), containW = Math.min(w, h * 16 / 9);
-    const W = Math.max(containW, Math.min(coverW, w / keep)), H = W * 9 / 16;
-    const left = W > w ? Math.min(0, Math.max(w - W, w / 2 - focus * W)) : (w - W) / 2;
-    f.style.cssText = `right:auto;bottom:auto;left:${left.toFixed(1)}px;top:${((h - H) / 2).toFixed(1)}px;width:${W.toFixed(1)}px;height:${H.toFixed(1)}px`;
+    const W = Math.min(w, h * 16 / 9), H = W * 9 / 16;
+    f.style.cssText = `right:auto;bottom:auto;left:${((w - W) / 2).toFixed(1)}px;top:${((h - H) / 2).toFixed(1)}px;width:${W.toFixed(1)}px;height:${H.toFixed(1)}px`;
   }
   const ro = window.ResizeObserver ? new ResizeObserver(es => es.forEach(e => fitVideo(e.target))) : null;
   function fitAll() {
@@ -448,7 +440,7 @@
   const isMobile = isIOS || /Android/i.test(navigator.userAgent);
   const mic = { on: false, rec: null, last: 0, round: 0, used: new Set(), msg: '', heard: '', restart: null };
 
-  // Listen for "next" / "finished". On phones the browser listens one phrase at a time
+  // Listen for "next" (and "finished", which also works but is not shown on screen). On phones the browser listens one phrase at a time
   // (continuous listening repeats old words there), so we start again after each phrase.
   // Every start is a new round, so a command is acted on once and only once.
   function micStart() {
