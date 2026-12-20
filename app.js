@@ -152,6 +152,23 @@
   }
   addEventListener('resize', () => app.querySelectorAll('.video').forEach(fitVideo));
 
+  // Ask each looping video for captions off and 720p. YouTube only takes these
+  // once the clip is playing, so ask a few times. It may still pick another quality.
+  function ytSend(f, func, args) {
+    try { f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: args || [] }), '*'); } catch (e) {}
+  }
+  function ytTune(f) {
+    ytSend(f, 'unloadModule', ['captions']);
+    ytSend(f, 'unloadModule', ['cc']);
+    ytSend(f, 'setPlaybackQuality', ['hd720']);
+  }
+  document.addEventListener('load', e => {
+    const f = e.target;
+    if (!f || f.tagName !== 'IFRAME' || !/youtube\.com\/embed\//.test(f.src)) return;
+    try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'w' }), '*'); } catch (err) {}
+    [500, 1500, 3000, 6000].forEach(ms => setTimeout(() => ytTune(f), ms));
+  }, true);
+
   function amount(ex) {
     if (ex.seconds) return `<b class="num">${ex.seconds}</b><small>${esc(T().seconds)}${ex.perSide ? ' · ' + esc(T().perSide) : ''}</small>`;
     return `<b class="num">×${ex.reps}</b><small>${esc(T().reps)}${ex.perSide ? ' · ' + esc(T().perSide) : ''}</small>`;

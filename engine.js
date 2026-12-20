@@ -42,7 +42,7 @@
     if (opts.loop !== false) {
       // Silent, looping, and no YouTube buttons or captions: it just plays.
       p.set('mute', '1'); p.set('loop', '1'); p.set('playlist', id); p.set('controls', '0');
-      p.set('disablekb', '1'); p.set('fs', '0'); p.set('iv_load_policy', '3'); p.set('cc_load_policy', '0');
+      p.set('disablekb', '1'); p.set('fs', '0'); p.set('iv_load_policy', '3'); p.set('cc_load_policy', '0'); p.set('enablejsapi', '1'); p.set('vq', 'hd720');
       if (typeof location !== 'undefined' && /^https?:/.test(location.origin || '')) p.set('origin', location.origin);
     }
     if (start) p.set('start', String(start));
