@@ -164,7 +164,7 @@
   }
   document.addEventListener('load', e => {
     const f = e.target;
-    if (!f || f.tagName !== 'IFRAME' || !/youtube\.com\/embed\//.test(f.src)) return;
+    if (!f || f.tagName !== 'IFRAME' || !/youtube(-nocookie)?\.com\/embed\//.test(f.src)) return;
     try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'w' }), '*'); } catch (err) {}
     [500, 1500, 3000, 6000].forEach(ms => setTimeout(() => ytTune(f), ms));
   }, true);

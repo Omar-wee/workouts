@@ -47,7 +47,7 @@
     }
     if (start) p.set('start', String(start));
     if (v.end) p.set('end', String(v.end));
-    return 'https://www.youtube.com/embed/' + id + '?' + p.toString();
+    return 'https://www.youtube-nocookie.com/embed/' + id + '?' + p.toString();
   }
 
   // Pick the text for a language from {ar, en} or a plain string.

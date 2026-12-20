@@ -9,7 +9,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
-<link rel="stylesheet" href="style.css">
+<script>/* always fetch the newest version, so nobody has to clear their browser */
+window.V = Date.now();
+document.write('<link rel="stylesheet" href="style.css?v=' + V + '">');
+</script>
 </head>
 <body>
 <header class="bar">
@@ -17,7 +20,9 @@
   <button class="chip" id="lang" type="button" aria-label="Switch language">English</button>
 </header>
 <main id="app" aria-live="polite"><p class="loading">…</p></main>
-<script src="engine.js"></script>
-<script src="app.js"></script>
+<script>
+document.write('<script src="engine.js?v=' + V + '"><\/script>');
+document.write('<script src="app.js?v=' + V + '"><\/script>');
+</script>
 </body>
 </html>
