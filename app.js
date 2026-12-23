@@ -23,6 +23,7 @@
       time: 'الوقت', setsDone: 'المجموعات اللي خلصت', level: 'المستوى',
       resume: 'رجوع للتمرين', again: 'ابدأ من جديد', home: 'كل التمارين', cooldown: 'الإطالة',
       mic: 'الأوامر الصوتية', micOn: 'الميكروفون شغال: قول «التالي» أو «اللي بعده»', micOff: 'شغّل الصوت',
+      go: 'ابدأ العدّ', micHold: 'الميكروفون شغال: قول «ابدأ» أو «يلا» عشان العدّ يبدأ', holdWait: 'العدّ بيبدأ لما تقول «ابدأ» أو «يلا» أو تدوس ابدأ العدّ',
       micNo: 'المتصفح ده مش بيدعم الأوامر الصوتية. استخدم الأزرار.', micDenied: 'الميكروفون مقفول. اسمح بيه من إعدادات المتصفح، أو استخدم الأزرار.',
       iphone: 'على الآيفون الأوامر الصوتية ممكن ما تشتغلش كويس، الأزرار دايمًا شغالة.',
       heard: 'سمعت', min: 'دقيقة', restLabel: (s) => s >= 60 && s % 60 === 0 ? `${s / 60} ${s === 60 ? 'دقيقة' : 'دقائق'}` : `${s} ثانية`,
@@ -42,6 +43,7 @@
       time: 'Time', setsDone: 'Sets done', level: 'Level',
       resume: 'Back to the workout', again: 'Start again', home: 'All workouts', cooldown: 'Stretch',
       mic: 'Voice commands', micOn: 'Listening: say “next” or “one after it”', micOff: 'Turn on voice',
+      go: 'Start count', micHold: 'Listening: say “start” or “let’s go” to start the count', holdWait: 'The count starts when you say “start” or “let’s go”, or tap Start count',
       micNo: 'This browser doesn’t support voice commands. Use the buttons.', micDenied: 'The microphone is blocked. Allow it in your browser settings, or use the buttons.',
       iphone: 'On iPhone, voice commands may not work well. The buttons always work.',
       heard: 'Heard', min: 'min', restLabel: (s) => s >= 60 && s % 60 === 0 ? `${s / 60} min` : `${s} sec`,
@@ -57,7 +59,7 @@
 
   const state = {
     lang: 'ar', site: null, workouts: [], errors: [],
-    session: null, startedAt: 0, endAt: 0, lastBeep: -1, timer: null
+    session: null, startedAt: 0, endAt: 0, lastBeep: -1, timer: null, waiting: false
   };
   const T = () => S[state.lang];
   const tr = (v) => E.tr(v, state.lang);
@@ -261,12 +263,30 @@
     clearInterval(state.timer); state.timer = null;
     state.lastBeep = -1;
     let secs = 0;
+    // A timed move (like a plank hold) waits: the count starts on "start" / "يلا" or the Start count button.
+    state.waiting = st.type === 'exercise' && !!w.exercises[st.ex].seconds;
     if (st.type === 'rest') secs = st.seconds;
-    if (st.type === 'exercise' && w.exercises[st.ex].seconds) secs = w.exercises[st.ex].seconds;
     if (secs) { state.endAt = Date.now() + secs * 1000; state.timer = setInterval(tick, 200); }
     if (st.type === 'done') { state.doneAt = Date.now(); releaseWake(); if (!state.session.endedEarly) beep(880, 0.5); }
     renderStep();
     window.scrollTo(0, 0);
+  }
+
+  function startHold() {
+    const s = state.session;
+    if (!s || !state.waiting) return false;
+    const st = s.step, secs = s.workout.exercises[st.ex].seconds;
+    state.waiting = false;
+    state.lastBeep = -1;
+    state.endAt = Date.now() + secs * 1000;
+    clearInterval(state.timer); state.timer = setInterval(tick, 200);
+    beep(880, 0.15);
+    // Change only the buttons and lines, so the video keeps playing.
+    const g = $('#hold'); if (g) g.hidden = true;
+    const n = $('#next'); if (n) { n.classList.remove('secondary'); n.classList.add('primary', 'big'); }
+    const h = $('#holdwait'); if (h) h.hidden = true;
+    refreshMic();
+    return true;
   }
 
   function tick() {
@@ -307,7 +327,7 @@
       <span>${esc(T().mic)}</span></button>`;
   }
   function micText() {
-    return (mic.msg || T().micOn) + (mic.heard ? ` · ${T().heard}: «${mic.heard}»` : '');
+    return (mic.msg || (state.waiting ? T().micHold : T().micOn)) + (mic.heard ? ` · ${T().heard}: «${mic.heard}»` : '');
   }
   function micLine() {
     return `<p class="micline" id="micline" ${mic.on || mic.msg ? '' : 'hidden'}>${esc(micText())}</p>`;
@@ -350,10 +370,12 @@
             <div class="amount">${timed ? `<b class="num" id="clock">${E.fmtTime(ex.seconds)}</b><small>${esc(t.seconds)}</small>` : amount(ex)}</div>
             <div><h2>${esc(tr(ex.name))}</h2>${ex.tip ? `<p class="tip">${esc(tr(ex.tip))}</p>` : ''}</div>
           </div>
+          ${timed ? `<p class="tip holdwait" id="holdwait" ${state.waiting ? '' : 'hidden'}>${esc(t.holdWait)}</p>` : ''}
           <p class="upnext">${nx ? `${esc(t.upNext)}: <b>${esc(tr(w.exercises[nx.ex].name))}</b>` : esc(t.lastOne)}</p>
           <div class="controls">
             <button class="secondary" id="prev" type="button" ${s.i === 0 || !s.steps.slice(0, s.i).some(x => x.type === 'exercise') ? 'disabled' : ''}>${esc(t.prev)}</button>
-            <button class="primary big" id="next" type="button">${esc(t.next)}</button>
+            ${timed ? `<button class="primary big" id="hold" type="button" ${state.waiting ? '' : 'hidden'}>${esc(t.go)}</button>` : ''}
+            <button class="${timed && state.waiting ? 'secondary' : 'primary big'}" id="next" type="button">${esc(t.next)}</button>
           </div>
           ${micLine()}
           </div>
@@ -410,6 +432,7 @@
     app.innerHTML = body;
     bind('#lang2', toggleLang);
     bind('#next', () => go('next'));
+    bind('#hold', startHold);
     bind('#prev', () => go('prev'));
     bind('#quit', () => go('finish'));
     bind('#resume', () => { go('resume'); keepAwake(); });
@@ -423,7 +446,7 @@
   // Keyboard: right/left/space for laptop use.
   addEventListener('keydown', (e) => {
     if (!state.session || e.target.closest('input,textarea')) return;
-    if (e.key === ' ' || e.key === 'Enter') { if (e.target.tagName !== 'BUTTON') { e.preventDefault(); go('next'); } }
+    if (e.key === ' ' || e.key === 'Enter') { if (e.target.tagName !== 'BUTTON') { e.preventDefault(); if (!startHold()) go('next'); } }
     else if (e.key === 'ArrowLeft') go(state.lang === 'ar' ? 'next' : 'prev');
     else if (e.key === 'ArrowRight') go(state.lang === 'ar' ? 'prev' : 'next');
   });
@@ -480,25 +503,28 @@
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const res = e.results[i];
         // How many times a command was said in this result (best of the phone's guesses).
-        let best = { next: 0, finish: 0 };
+        let best = { next: 0, finish: 0, start: 0 };
         for (let a = 0; a < res.length; a++) {
           let text = E.normalizeArabic(res[a].transcript);
           // Android sometimes starts a new result with all the earlier words again:
           // keep only the words that are new.
           if (isAndroid && i > 0 && prev[i - 1] && text.startsWith(prev[i - 1] + ' ')) text = text.slice(prev[i - 1].length);
           const c = E.countCommands(text);
-          if (c.next + c.finish > best.next + best.finish) best = c;
+          if (c.next + c.finish + c.start > best.next + best.finish + best.start) best = c;
         }
         if (res.isFinal) prev[i] = E.normalizeArabic(res[0].transcript);
-        if (res.isFinal || best.next || best.finish) {
+        if (res.isFinal || best.next || best.finish || best.start) {
           const heard = res[0].transcript.trim().slice(-40);
           if (heard && heard !== mic.heard) { mic.heard = heard; const ml = $('#micline'); if (ml) ml.textContent = micText(); }
         }
-        // Act once for each new time the word is said, even the same word again.
-        const key = round + ':' + i, total = best.next + best.finish, done = mic.used.get(key) || 0;
-        if (total > done) {
-          mic.used.set(key, total);
-          if (Date.now() - mic.last > 1000) { mic.last = Date.now(); onVoice(best.finish ? 'finish' : 'next'); }
+        // Act once for each new time a word is said, even the same word again,
+        // and act on the word that was just said (finish first, then start, then next).
+        const key = round + ':' + i, done = mic.used.get(key) || { next: 0, finish: 0, start: 0 };
+        const grew = k => best[k] > done[k];
+        if (grew('finish') || grew('start') || grew('next')) {
+          const cmd = grew('finish') ? 'finish' : grew('start') ? 'start' : 'next';
+          mic.used.set(key, { next: Math.max(best.next, done.next), finish: Math.max(best.finish, done.finish), start: Math.max(best.start, done.start) });
+          if (Date.now() - mic.last > 1000) { mic.last = Date.now(); onVoice(cmd); }
         }
       }
     };
@@ -533,6 +559,7 @@
   }
   function onVoice(cmd) {
     const s = state.session; if (!s) return;
+    if (cmd === 'start') { startHold(); return; }   // "start" / "يلا" only counts on a timed move that waits
     if (cmd === 'finish') { if (!s.isDone) go('finish'); }
     else if (cmd === 'next') { if (!s.isDone) go('next'); }
     beep(520, 0.08);

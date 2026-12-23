@@ -154,7 +154,7 @@
     }
   };
 
-  // Match a spoken phrase to a command. Returns 'next', 'finish' or ''.
+  // Match a spoken phrase to a command. Returns 'next', 'finish', 'start' or ''.
   // Words that count as a command. Phones hear the same word in many spellings,
   // so Arabic is cleaned up first (see normalizeArabic) and a leading و or ف is ignored.
   // iPhones and Android often hear "التالي" as "الثاني" or "التاني", so those count as next too.
@@ -163,7 +163,11 @@
       'التالي', 'تالي', 'التاليه', 'اتالي', 'الثاني', 'الثانيه', 'التاني', 'التانيه', 'تاني', 'ثاني',
       'بعده', 'بعدو', 'بعدها', 'اللي بعده', 'اللي بعدو', 'اللي بعدها', 'الي بعده', 'الي بعدو', 'بعديه',
       'كمل', 'كملي', 'تخطي', 'نكست', 'نيكست', 'نيكس', 'نكس'],
-    finish: ['finished', 'finish', 'finnish', 'stop', 'انتهيت', 'خلصت', 'خلصنا', 'انهاء', 'انتهى', 'فينش', 'فينيش', 'فينيشد', 'ستوب']
+    finish: ['finished', 'finish', 'finnish', 'stop', 'انتهيت', 'خلصت', 'خلصنا', 'انهاء', 'انتهى', 'فينش', 'فينيش', 'فينيشد', 'ستوب'],
+    // Starts the count of a timed move (a plank hold). It does nothing anywhere else.
+    start: ['start', 'starts', 'started', 'start now', "let's go", 'lets go', 'let us go', 'let go', 'ستارت',
+      'ابدا', 'ابدأ', 'ابدء', 'ابدي', 'ابتدي', 'نبدا', 'يلا نبدا', 'يلا', 'يلا بينا', 'يلابينا', 'يلا بنا', 'يلابنا',
+      'يالا', 'يللا', 'يا لا', 'يالا بينا', 'يللا بينا']
   };
   function normalizeArabic(s) {
     return String(s || '').toLowerCase()
@@ -183,21 +187,22 @@
   for (const k in WORDS) for (const w of WORDS[k]) PHRASES.push({ k, t: normalizeArabic(w).split(' ') });
   PHRASES.sort((x, y) => y.t.length - x.t.length);
   // Count how many times each command is said in a piece of text, e.g. "التالي التالي" = 2 x next.
+  const sum = c => c.next + c.finish + c.start;
   function countCommands(text) {
-    const out = { next: 0, finish: 0 };
+    const out = { next: 0, finish: 0, start: 0 };
     for (const v of variants(text)) {
-      const toks = v.trim().split(' ').filter(Boolean), c = { next: 0, finish: 0 };
+      const toks = v.trim().split(' ').filter(Boolean), c = { next: 0, finish: 0, start: 0 };
       for (let i = 0; i < toks.length;) {
         const hit = PHRASES.find(p => p.t.every((x, j) => toks[i + j] === x));
         if (hit) { c[hit.k]++; i += hit.t.length; } else i++;
       }
-      if (c.next + c.finish > out.next + out.finish) Object.assign(out, c);
+      if (sum(c) > sum(out)) Object.assign(out, c);
     }
     return out;
   }
   function matchCommand(text) {
     const c = countCommands(text);
-    return c.finish ? 'finish' : c.next ? 'next' : '';
+    return c.finish ? 'finish' : c.start ? 'start' : c.next ? 'next' : '';
   }
 
   function fmtTime(sec) {

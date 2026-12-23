@@ -101,6 +101,15 @@ test('voice words in Arabic and English', () => {
   assert.strictEqual(E.matchCommand('nextdoor'), '');
 });
 
+test('start words for timed holds', () => {
+  for (const t of ['start', 'Start.', "let's go", 'lets go', 'ابدأ', 'ابدا', 'يلا', 'يلّا', 'يلا بينا', 'يلابينا', 'ويلا', 'يالا']) assert.strictEqual(E.matchCommand(t), 'start', t);
+  assert.deepStrictEqual(E.countCommands('يلا بينا'), { next: 0, finish: 0, start: 1 }, 'يلا بينا is one start');
+  assert.deepStrictEqual(E.countCommands('يلا التالي'), { next: 1, finish: 0, start: 1 });
+  assert.strictEqual(E.matchCommand('التالي'), 'next', 'next still works');
+  assert.strictEqual(E.matchCommand('stop'), 'finish', 'finish still wins');
+  for (const t of ['starter', 'بداية', 'يلي']) assert.strictEqual(E.matchCommand(t), '', t);
+});
+
 test('validate explains mistakes', () => {
   const errs = E.validate({ id: 'x', title: 'X', levels: [{ sets: 0 }], exercises: [{ name: 'a', video: 'https://vimeo.com/1' }] });
   assert.ok(errs.some(e => e.includes('sets')));
