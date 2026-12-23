@@ -1,0 +1,87 @@
+{
+  "id": "momentum",
+  "title": {
+    "ar": "الأربعاء ٢٣ ديسمبر ٢٠٢٦",
+    "en": "Wednesday 23 Dec 2026"
+  },
+  "source": {
+    "name": "Darebee",
+    "url": "https://darebee.com"
+  },
+  "coachNote": {
+    "ar": "تمرين الأربعاء أو الخميس، ٣ مجموعات، راحة دقيقتين بين المجموعات، مفيش راحة بين التمارين",
+    "en": "Wednesday or Thursday workout, 3 sets, 2 minutes rest between sets, no rest between exercises"
+  },
+  "levels": [
+    { "name": { "ar": "المستوى ١", "en": "Level I" }, "sets": 3 },
+    { "name": { "ar": "المستوى ٢", "en": "Level II" }, "sets": 5 },
+    { "name": { "ar": "المستوى ٣", "en": "Level III" }, "sets": 7 }
+  ],
+  "restBetweenSets": 120,
+  "restBetweenExercises": 0,
+  "exercises": [
+    {
+      "name": { "ar": "ثبات بلانك", "en": "Plank hold" },
+      "seconds": 10,
+      "tip": {
+        "ar": "إيديك تحت كتفك، جسمك خط مستقيم، وبطنك مشدودة",
+        "en": "Hands under your shoulders, body in a straight line, belly tight"
+      },
+      "video": "https://www.youtube.com/watch?v=VX4fJaesvN4"
+    },
+    {
+      "name": { "ar": "متسلق الجبال", "en": "Climbers" },
+      "reps": 10,
+      "tip": {
+        "ar": "من وضع البلانك، قرّب ركبة ناحية صدرك وبدّل الرجلين",
+        "en": "From a plank, bring one knee toward your chest and switch legs"
+      },
+      "video": "https://www.youtube.com/watch?v=JaLbMskDWyM"
+    },
+    {
+      "name": { "ar": "ركل المؤخرة ببطء", "en": "Slow butt kicks" },
+      "reps": 10,
+      "tip": {
+        "ar": "وانت واقف، ارفع كعبك ببطء ناحية مؤخرتك وبدّل الرجلين",
+        "en": "Standing, slowly kick your heel up toward your butt, alternating legs"
+      },
+      "video": "https://www.youtube.com/watch?v=ktYW5Ow5610"
+    },
+    {
+      "name": { "ar": "ركل المؤخرة", "en": "Butt kicks" },
+      "reps": 10,
+      "tip": {
+        "ar": "نفس اللي قبله بس أسرع، كأنك بتجري جري خفيف في المكان",
+        "en": "Same as before but faster, like a light jog in place"
+      },
+      "video": "https://www.youtube.com/watch?v=8JkKWt4KW_Y"
+    },
+    {
+      "name": { "ar": "سبليت جاكس", "en": "Split jacks" },
+      "reps": 10,
+      "tip": {
+        "ar": "نطة وبدّل الرجل، وانزل بهدوء. لو الركبة أو الرجل الشمال تعبتك، اعملها خطوات من غير نط",
+        "en": "Jump and switch legs, land softly. If the left knee or foot complains, step instead of jumping"
+      },
+      "video": "https://www.youtube.com/watch?v=RA9tDwJpDWc"
+    },
+    {
+      "name": { "ar": "رفع الركبة", "en": "High knees" },
+      "reps": 10,
+      "tip": {
+        "ar": "جري في المكان بتعلية الركبة",
+        "en": "Run in place, lifting your knees high"
+      },
+      "video": "https://www.youtube.com/watch?v=00cb_Bjdm-w"
+    },
+    {
+      "name": { "ar": "ثبات بلانك", "en": "Plank hold" },
+      "seconds": 10,
+      "tip": {
+        "ar": "نفس البلانك الأول، اثبت لحد ما العدّ يخلص",
+        "en": "Same plank as the first, hold until the count ends"
+      },
+      "video": "https://www.youtube.com/watch?v=VX4fJaesvN4"
+    }
+  ]
+}
