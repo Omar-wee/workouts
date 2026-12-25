@@ -91,6 +91,7 @@
     state.workouts = results.filter(Boolean);
     applyLang();
     route();
+    countVisit();
   }
 
   // ---------- language ----------
@@ -124,6 +125,32 @@
     window.scrollTo(0, 0);
   }
   addEventListener('hashchange', route);
+
+  // ---------- visit counter ----------
+  // GoatCounter's own script (last line of index.html) only counts the page load.
+  // This counts each workout under its own name, and the first page separately.
+  // A new workout is counted by itself, with nothing to add here.
+  // If the counter is blocked, nothing is sent and the site works the same.
+  window.goatcounter = Object.assign(window.goatcounter || {}, { no_onload: true });
+  const visits = { last: null, waiting: [] };
+  function countVisit() {
+    const w = state.workouts.find(x => x.id === current());
+    const id = w ? w.id : '';
+    if (id === visits.last) return;
+    visits.last = id;
+    visits.waiting.push(w ? { path: location.pathname + '#' + encodeURIComponent(id), title: E.tr(w.title, 'en') } : {});
+    sendVisits();
+  }
+  // Sends once GoatCounter's script has arrived and the page is really on screen.
+  function sendVisits() {
+    if (!window.goatcounter.count || document.visibilityState === 'hidden') return;
+    while (visits.waiting.length) {
+      try { window.goatcounter.count(visits.waiting.shift()); } catch { /* the counter must never stop the site */ }
+    }
+  }
+  addEventListener('hashchange', countVisit);
+  document.addEventListener('visibilitychange', sendVisits);
+  document.addEventListener('load', e => { if (e.target.dataset && e.target.dataset.goatcounter) sendVisits(); }, true);
 
   // ---------- small pieces ----------
   // The video: silent, looping, nothing on top, and nothing to press.
