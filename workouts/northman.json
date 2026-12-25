@@ -1,0 +1,87 @@
+{
+  "id": "northman",
+  "title": {
+    "ar": "الجمعة ٢٥ ديسمبر ٢٠٢٦",
+    "en": "Friday 25 Dec 2026"
+  },
+  "source": {
+    "name": "Darebee",
+    "url": "https://darebee.com"
+  },
+  "coachNote": {
+    "ar": "تمرينة الجمعة، ٣ مجموعات، راحة دقيقتين بين المجموعات، مفيش راحة بين التمارين",
+    "en": "Friday workout, 3 sets, 2 minutes rest between sets, no rest between exercises"
+  },
+  "levels": [
+    { "name": { "ar": "المستوى ١", "en": "Level I" }, "sets": 3 },
+    { "name": { "ar": "المستوى ٢", "en": "Level II" }, "sets": 5 },
+    { "name": { "ar": "المستوى ٣", "en": "Level III" }, "sets": 7 }
+  ],
+  "restBetweenSets": 120,
+  "restBetweenExercises": 0,
+  "exercises": [
+    {
+      "name": { "ar": "الطعنات", "en": "Lunges" },
+      "reps": 10,
+      "tip": {
+        "ar": "إيديك على وسطك، خد خطوة لقدام وانزل ببطء، وارجع وبدّل الرجلين",
+        "en": "Hands on hips, step forward, go down slowly, push back up and alternate legs"
+      },
+      "video": "https://www.youtube.com/watch?v=OHR_HgCnSbk"
+    },
+    {
+      "name": { "ar": "رفع السمانة", "en": "Calf raises" },
+      "reps": 10,
+      "tip": {
+        "ar": "اطلع على أطراف صوابعك ببطء وانزل ببطء، من غير نط",
+        "en": "Rise onto your toes slowly and come down slowly, no bouncing"
+      },
+      "video": "https://www.youtube.com/watch?v=Js_2XLc1Qy0"
+    },
+    {
+      "name": { "ar": "الطعنات", "en": "Lunges" },
+      "reps": 10,
+      "tip": {
+        "ar": "نفس التمرين الأول، انزل ببطء وبدّل الرجلين",
+        "en": "Same as the first exercise, go down slowly and alternate legs"
+      },
+      "video": "https://www.youtube.com/watch?v=OHR_HgCnSbk"
+    },
+    {
+      "name": { "ar": "مدّ الذراعين", "en": "Bicep extensions" },
+      "reps": 10,
+      "tip": {
+        "ar": "إيديك عند كتفك، وبعدين افرد ذراعيك لقدام",
+        "en": "Hands at your shoulders, then extend your arms forward"
+      },
+      "video": "https://www.youtube.com/watch?v=l5dfkW6w5qI"
+    },
+    {
+      "name": { "ar": "لمس الكتفين للجنب", "en": "Side shoulder taps" },
+      "reps": 10,
+      "tip": {
+        "ar": "المس كتفيك وبعدين افرد ذراعيك للجنبين",
+        "en": "Touch your shoulders, then open your arms out to the sides"
+      },
+      "video": "https://youtu.be/chT573dVuZU"
+    },
+    {
+      "name": { "ar": "مدّ الذراعين", "en": "Bicep extensions" },
+      "reps": 10,
+      "tip": {
+        "ar": "نفس التمرين الرابع، من الكتف لقدام",
+        "en": "Same as exercise 4, from the shoulders forward"
+      },
+      "video": "https://www.youtube.com/watch?v=l5dfkW6w5qI"
+    },
+    {
+      "name": { "ar": "سكوات كوساك", "en": "Cossack squats" },
+      "reps": 6,
+      "tip": {
+        "ar": "وقفة واسعة، انزل على رجل والتانية مفرودة وصوابعها لفوق، وبدّل. انزل على قد ما ترتاح",
+        "en": "Wide stance, squat onto one leg with the other straight and toes up, then switch. Go only as low as is comfortable"
+      },
+      "video": "https://www.youtube.com/watch?v=U1tuQUJbrKg"
+    }
+  ]
+}
