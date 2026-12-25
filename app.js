@@ -91,7 +91,7 @@
     state.workouts = results.filter(Boolean);
     applyLang();
     route();
-    countVisit();
+    countOpened();
   }
 
   // ---------- language ----------
@@ -126,31 +126,70 @@
   }
   addEventListener('hashchange', route);
 
-  // ---------- visit counter ----------
-  // GoatCounter's own script (last line of index.html) only counts the page load.
-  // This counts each workout under its own name, and the first page separately.
+  // ---------- visit numbers (Google Analytics) ----------
+  // Google's tag at the top of index.html counts each visit to the site by itself.
+  // This adds the workouts: opened, started, each set done, finished or left early, and the minutes.
   // A new workout is counted by itself, with nothing to add here.
-  // If the counter is blocked, nothing is sent and the site works the same.
-  window.goatcounter = Object.assign(window.goatcounter || {}, { no_onload: true });
-  const visits = { last: null, waiting: [] };
-  function countVisit() {
+  // Never send anything about who the viewer is, or anything they say to the microphone.
+  // If Google is blocked, nothing is sent and the site works the same.
+  function track(name, data) {
+    try { if (window.gtag) window.gtag('event', name, Object.assign({}, data, { site_language: state.lang })); } catch { /* must never stop the site */ }
+  }
+  const en = (v) => E.tr(v, 'en');
+  const opened = { last: '' };
+  function countOpened() {
     const w = state.workouts.find(x => x.id === current());
     const id = w ? w.id : '';
-    if (id === visits.last) return;
-    visits.last = id;
-    visits.waiting.push(w ? { path: location.pathname + '#' + encodeURIComponent(id), title: E.tr(w.title, 'en') } : {});
-    sendVisits();
+    if (id === opened.last) return;
+    opened.last = id;
+    // From here on, Google files the viewer's time under this workout (or under the first page again).
+    const page = w
+      ? { page_title: `${en(w.title)} (${id})`, page_location: location.origin + location.pathname + encodeURIComponent(id) }
+      : { page_title: document.title, page_location: location.origin + location.pathname };
+    try { if (window.gtag) window.gtag('set', page); } catch { /* same */ }
+    if (w) track('page_view', Object.assign({ workout: page.page_title }, page));
   }
-  // Sends once GoatCounter's script has arrived and the page is really on screen.
-  function sendVisits() {
-    if (!window.goatcounter.count || document.visibilityState === 'hidden') return;
-    while (visits.waiting.length) {
-      try { window.goatcounter.count(visits.waiting.shift()); } catch { /* the counter must never stop the site */ }
-    }
+  addEventListener('hashchange', countOpened);
+
+  // One workout from start to end. Time with the page hidden is left out.
+  const run = { on: false };
+  function runMinutes() {
+    const ms = run.ms + (run.since ? Date.now() - run.since : 0);
+    return Math.round(ms / 6000) / 10;
   }
-  addEventListener('hashchange', countVisit);
-  document.addEventListener('visibilitychange', sendVisits);
-  document.addEventListener('load', e => { if (e.target.dataset && e.target.dataset.goatcounter) sendVisits(); }, true);
+  function runData(extra) {
+    const s = state.session, w = s.workout, l = w.levels[s.level];
+    return Object.assign({ workout: `${en(w.title)} (${w.id})`, workout_level: `${en(l.name)} (${l.sets} sets)`, sets_done: s.setsDone(), minutes: runMinutes() }, extra);
+  }
+  function runStart() {
+    Object.assign(run, { on: true, ms: 0, since: document.hidden ? 0 : Date.now(), sets: 0, left: false });
+    track('workout_start', runData());
+  }
+  // Called on every step: a set done, or the whole workout done.
+  function runStep() {
+    if (!run.on) return;
+    const s = state.session, n = s.setsDone();
+    if (n > run.sets) { run.sets = n; track('set_done', runData({ reached: `Set ${n} done` })); }
+    if (s.isDone && !s.endedEarly) { track('workout_finish', runData({ reached: 'Finished' })); run.on = false; }
+  }
+  // Left before the end: another page, the page closed, or "finish" pressed early and not resumed.
+  function runLeave() {
+    if (!run.on || run.left || !state.session) return;
+    const s = state.session, at = s.endedEarly ? s.steps[s.resumeAt] : s.step, w = s.workout;
+    const where = at.type === 'warmup' ? 'Warm-up'
+      : at.type === 'rest' ? `Set ${at.set}, rest`
+      : `Set ${at.set}, exercise ${at.ex + 1}: ${en(w.exercises[at.ex].name)}`;
+    run.left = true;
+    track('workout_leave', runData({ reached: where }));
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!run.on) return;
+    if (document.hidden) {
+      if (state.session && state.session.endedEarly) runLeave();
+      if (run.since) { run.ms += Date.now() - run.since; run.since = 0; }
+    } else run.since = Date.now();
+  });
+  addEventListener('pagehide', runLeave);
 
   // ---------- small pieces ----------
   // The video: silent, looping, nothing on top, and nothing to press.
@@ -271,9 +310,12 @@
     state.session = new E.Session(w, lvl, { warmup });
     state.startedAt = Date.now();
     if (useMic) micStart();
+    runStart();
     enterStep();
   }
   function endSession() {
+    runLeave();
+    run.on = false;
     state.session = null;
     clearInterval(state.timer); state.timer = null;
     micStop(true);
@@ -297,6 +339,7 @@
     if (st.type === 'done') { state.doneAt = Date.now(); releaseWake(); if (!state.session.endedEarly) beep(880, 0.5); }
     renderStep();
     window.scrollTo(0, 0);
+    runStep();
   }
 
   function startHold() {
